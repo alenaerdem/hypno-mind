@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hypnotic Abstract Animation</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background: #000;
+            overflow: hidden;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        
+        .container {
+            position: relative;
+            width: 100%;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+        
+        .controls {
+            position: absolute;
+            bottom: 20px;
+            z-index: 2;
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            margin-top: 1.5rem;
+            flex-wrap: wrap;
+        }
+        
+        button {
+            padding: 0.8rem 1.5rem;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 1rem;
+        }
+        
+        button:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: scale(1.05);
+        }
+        
+        .active {
+            background: rgba(255, 255, 255, 0.3);
+            box-shadow: 0 0 15px rgba(255, 255, 255, 0.5);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <canvas id="hypnoCanvas"></canvas>
+        
+        <div class="controls">
+            <button id="speedUp">Speed Up</button>
+            <button id="speedDown">Slow Down</button>
+            <button id="changePattern">Change Pattern</button>
+            <button id="toggleRotation">Rotation: On</button>
+            <button id="calmColors" class="active">Calm Colors</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('hypnoCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        // Set canvas to full window size
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        
+        // Animation settings
+        let animationSpeed = 0.02;
+        let time = 0;
+        let rotationEnabled = true;
+        let colorMode = 'calm'; // 'vibrant' or 'calm'
+        
+        // Color palettes
+        const vibrantPalettes = [
+            ['#ff00cc', '#3333ff', '#00ccff', '#ffcc00'],
+            ['#ff0066', '#6600ff', '#00ffcc', '#ff6600'],
+            ['#cc00ff', '#00ff66', '#ff3300', '#0066ff'],
+            ['#ff0000', '#ffff00', '#00ff00', '#0000ff']
+        ];
+        
+        const calmPalettes = [
+            ['#a8d8ea', '#aa96da', '#fcbad3', '#ffffd2'], // Soft pastels
+            ['#e0f0ea', '#95adbe', '#574f7d', '#503a65'], // Muted tones
+            ['#ffaaa5', '#ffd3b6', '#dcedc1', '#a8e6cf'], // Gentle warmth
+            ['#a3d2ca', '#5eaaa8', '#f05945', '#d3e0ea']  // Earthy calm
+        ];
+        
+        let currentPalette = 0;
+        
+        // Particle systems
+        let particles = [];
+        let rings = [];
+        let spirals = [];
+        let waves = [];
+        
+        // Get current color palette based on mode
+        function getCurrentPalette() {
+            return colorMode === 'calm' ? calmPalettes : vibrantPalettes;
+        }
+        
+        // Initialize particles
+        function initParticles() {
+            particles = [];
+            const particleCount = 300;
+            const palette = getCurrentPalette();
+            
+            for (let i = 0; i < particleCount; i++) {
+                particles.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    size: Math.random() * 4 + 1,
+                    speedX: (Math.random() - 0.5) * 2,
+                    speedY: (Math.random() - 0.5) * 2,
+                    color: palette[currentPalette][Math.floor(Math.random() * palette[currentPalette].length)],
+                    orbitRadius: Math.random() * 100 + 50,
+                    orbitSpeed: (Math.random() - 0.5) * 0.02,
+                    orbitAngle: Math.random() * Math.PI * 2,
+                    type: Math.floor(Math.random() * 3) // 0: free, 1: orbit, 2: pulse
+                });
+            }
+        }
+        
+        // Initialize rings
+        function initRings() {
+            rings = [];
+            const ringCount = 8;
+            const palette = getCurrentPalette();
+            
+            for (let i = 0; i < ringCount; i++) {
+                rings.push({
+                    x: canvas.width / 2,
+                    y: canvas.height / 2,
+                    radius: 50 + i * 60,
+                    width: 10,
+                    speed: 0.02 + i * 0.005,
+                    phase: i * 0.5,
+                    color: palette[currentPalette][i % palette[currentPalette].length]
+                });
+            }
+        }
+        
+        // Initialize spirals
+        function initSpirals() {
+            spirals = [];
+            const spiralCount = 3;
+            const palette = getCurrentPalette();
+            
+            for (let i = 0; i < spiralCount; i++) {
+                spirals.push({
+                    x: canvas.width / 2,
+                    y: canvas.height / 2,
+                    radius: 100 + i * 80,
+                    angle: 0,
+                    speed: 0.03 + i * 0.01,
+                    tightness: 0.1 + i * 0.05,
+                    color: palette[currentPalette][(i + 1) % palette[currentPalette].length]
+                });
+            }
+        }
+        
+        // Initialize waves
+        function initWaves() {
+            waves = [];
+            const waveCount = 5;
+            const palette = getCurrentPalette();
+            
+            for (let i = 0; i < waveCount; i++) {
+                waves.push({
+                    amplitude: 30 + i * 10,
+                    frequency: 0.01 + i * 0.005,
+                    speed: 0.02 + i * 0.003,
+                    phase: i * 0.5,
+                    color: palette[currentPalette][(i + 2) % palette[currentPalette].length],
+                    width: 3,
+                    direction: i % 2 === 0 ? 'horizontal' : 'vertical'
+                });
+            }
+        }
+        
+        // Draw particles
+        function drawParticles() {
+            particles.forEach(particle => {
+                ctx.beginPath();
+                
+                if (particle.type === 0) {
+                    // Free moving particles
+                    particle.x += particle.speedX;
+                    particle.y += particle.speedY;
+                    
+                    // Wrap around edges
+                    if (particle.x < 0) particle.x = canvas.width;
+                    if (particle.x > canvas.width) particle.x = 0;
+                    if (particle.y < 0) particle.y = canvas.height;
+                    if (particle.y > canvas.height) particle.y = 0;
+                } else if (particle.type === 1) {
+                    // Orbiting particles
+                    particle.orbitAngle += particle.orbitSpeed;
+                    particle.x = canvas.width / 2 + Math.cos(particle.orbitAngle) * particle.orbitRadius;
+                    particle.y = canvas.height / 2 + Math.sin(particle.orbitAngle) * particle.orbitRadius;
+                } else if (particle.type === 2) {
+                    // Pulsing particles
+                    const pulse = Math.sin(time * 2 + particle.orbitAngle) * 5;
+                    particle.size = Math.max(1, 2 + pulse);
+                    
+                    particle.x += particle.speedX;
+                    particle.y += particle.speedY;
+                    
+                    // Bounce off edges
+                    if (particle.x < 0 || particle.x > canvas.width) particle.speedX *= -1;
+                    if (particle.y < 0 || particle.y > canvas.height) particle.speedY *= -1;
+                }
+                
+                ctx.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
+                ctx.fillStyle = particle.color;
+                ctx.fill();
+                
+                // Add glow (only for vibrant mode)
+                if (colorMode === 'vibrant') {
+                    ctx.shadowColor = particle.color;
+                    ctx.shadowBlur = 10;
+                    ctx.fill();
+                    ctx.shadowBlur = 0;
+                }
+            });
+        }
+        
+        // Draw rings
+        function drawRings() {
+            rings.forEach(ring => {
+                ctx.beginPath();
+                const pulse = Math.sin(time * ring.speed + ring.phase) * 10;
+                ctx.arc(ring.x, ring.y, ring.radius + pulse, 0, Math.PI * 2);
+                
+                // Create gradient
+                const gradient = ctx.createRadialGradient(
+                    ring.x, ring.y, ring.radius * 0.8,
+                    ring.x, ring.y, ring.radius + pulse
+                );
+                
+                gradient.addColorStop(0, ring.color);
+                gradient.addColorStop(1, 'transparent');
+                
+                ctx.strokeStyle = gradient;
+                ctx.lineWidth = ring.width;
+                ctx.stroke();
+                
+                // Add glow (only for vibrant mode)
+                if (colorMode === 'vibrant') {
+                    ctx.shadowColor = ring.color;
+                    ctx.shadowBlur = 15;
+                    ctx.stroke();
+                    ctx.shadowBlur = 0;
+                }
+            });
+        }
+        
+        // Draw spirals
+        function drawSpirals() {
+            spirals.forEach(spiral => {
+                ctx.beginPath();
+                
+                if (rotationEnabled) {
+                    spiral.angle += spiral.speed;
+                }
+                
+                for (let i = 0; i < 200; i++) {
+                    const angle = spiral.angle + i * 0.1;
+                    const radius = spiral.radius + i * spiral.tightness;
+                    const x = spiral.x + Math.cos(angle) * radius;
+                    const y = spiral.y + Math.sin(angle) * radius;
+                    
+                    if (i === 0) {
+                        ctx.moveTo(x, y);
+                    } else {
+                        ctx.lineTo(x, y);
+                    }
+                }
+                
+                ctx.strokeStyle = spiral.color;
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                
+                // Add glow (only for vibrant mode)
+                if (colorMode === 'vibrant') {
+                    ctx.shadowColor = spiral.color;
+                    ctx.shadowBlur = 10;
+                    ctx.stroke();
+                    ctx.shadowBlur = 0;
+                }
+            });
+        }
+        
+        // Draw waves
+        function drawWaves() {
+            waves.forEach(wave => {
+                ctx.beginPath();
+                
+                if (wave.direction === 'horizontal') {
+                    // Horizontal wave
+                    for (let x = 0; x < canvas.width; x += 5) {
+                        const y = canvas.height / 2 + Math.sin(x * wave.frequency + time * wave.speed + wave.phase) * wave.amplitude;
+                        
+                        if (x === 0) {
+                            ctx.moveTo(x, y);
+                        } else {
+                            ctx.lineTo(x, y);
+                        }
+                    }
+                } else {
+                    // Vertical wave
+                    for (let y = 0; y < canvas.height; y += 5) {
+                        const x = canvas.width / 2 + Math.sin(y * wave.frequency + time * wave.speed + wave.phase) * wave.amplitude;
+                        
+                        if (y === 0) {
+                            ctx.moveTo(x, y);
+                        } else {
+                            ctx.lineTo(x, y);
+                        }
+                    }
+                }
+                
+                ctx.strokeStyle = wave.color;
+                ctx.lineWidth = wave.width;
+                ctx.stroke();
+                
+                // Add glow (only for vibrant mode)
+                if (colorMode === 'vibrant') {
+                    ctx.shadowColor = wave.color;
+                    ctx.shadowBlur = 10;
+                    ctx.stroke();
+                    ctx.shadowBlur = 0;
+                }
+            });
+        }
+        
+        // Draw central vortex
+        function drawVortex() {
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const maxRadius = Math.min(canvas.width, canvas.height) / 3;
+            const palette = getCurrentPalette();
+            
+            for (let i = 0; i < 50; i++) {
+                const radius = i * 10;
+                const angle = time * 0.05 * (rotationEnabled ? 1 : 0) + i * 0.2;
+                
+                const x1 = centerX + Math.cos(angle) * radius;
+                const y1 = centerY + Math.sin(angle) * radius;
+                const x2 = centerX + Math.cos(angle + Math.PI) * radius;
+                const y2 = centerY + Math.sin(angle + Math.PI) * radius;
+                
+                const gradient = ctx.createLinearGradient(x1, y1, x2, y2);
+                const colorIndex = i % palette[currentPalette].length;
+                gradient.addColorStop(0, palette[currentPalette][colorIndex]);
+                gradient.addColorStop(1, palette[currentPalette][(colorIndex + 1) % palette[currentPalette].length]);
+                
+                ctx.beginPath();
+                ctx.moveTo(x1, y1);
+                ctx.lineTo(x2, y2);
+                ctx.strokeStyle = gradient;
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                
+                // Add glow (only for vibrant mode)
+                if (colorMode === 'vibrant') {
+                    ctx.shadowColor = palette[currentPalette][colorIndex];
+                    ctx.shadowBlur = 5;
+                    ctx.stroke();
+                    ctx.shadowBlur = 0;
+                }
+            }
+        }
+        
+        // Draw floating geometric shapes
+        function drawFloatingShapes() {
+            const palette = getCurrentPalette();
+            const shapeCount = 8;
+            
+            for (let i = 0; i < shapeCount; i++) {
+                const size = 20 + Math.sin(time * 0.02 + i) * 10;
+                const x = canvas.width / 2 + Math.cos(time * 0.01 + i * 0.8) * (200 + i * 40);
+                const y = canvas.height / 2 + Math.sin(time * 0.015 + i * 0.6) * (150 + i * 30);
+                
+                ctx.beginPath();
+                
+                // Alternate between triangles, squares, and circles
+                if (i % 3 === 0) {
+                    // Triangle
+                    ctx.moveTo(x, y - size);
+                    ctx.lineTo(x + size, y + size);
+                    ctx.lineTo(x - size, y + size);
+                    ctx.closePath();
+                } else if (i % 3 === 1) {
+                    // Square
+                    ctx.rect(x - size/2, y - size/2, size, size);
+                } else {
+                    // Circle
+                    ctx.arc(x, y, size/2, 0, Math.PI * 2);
+                }
+                
+                ctx.fillStyle = palette[currentPalette][i % palette[currentPalette].length];
+                ctx.globalAlpha = 0.3;
+                ctx.fill();
+                ctx.globalAlpha = 1.0;
+                
+                // Add glow (only for vibrant mode)
+                if (colorMode === 'vibrant') {
+                    ctx.shadowColor = palette[currentPalette][i % palette[currentPalette].length];
+                    ctx.shadowBlur = 15;
+                    ctx.fill();
+                    ctx.shadowBlur = 0;
+                }
+            }
+        }
+        
+        // Main animation loop
+        function animate() {
+            // Clear canvas with fade effect
+            ctx.fillStyle = colorMode === 'calm' ? 'rgba(0, 0, 0, 0.1)' : 'rgba(0, 0, 0, 0.05)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Update time
+            time += animationSpeed;
+            
+            // Draw all elements
+            drawVortex();
+            drawRings();
+            drawSpirals();
+            drawWaves();
+            drawFloatingShapes();
+            drawParticles();
+            
+            // Continue animation
+            requestAnimationFrame(animate);
+        }
+        
+        // Handle window resize
+        window.addEventListener('resize', function() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            initParticles();
+            initRings();
+            initSpirals();
+            initWaves();
+        });
+        
+        // Control buttons
+        document.getElementById('speedUp').addEventListener('click', function() {
+            animationSpeed = Math.min(animationSpeed + 0.005, 0.1);
+        });
+        
+        document.getElementById('speedDown').addEventListener('click', function() {
+            animationSpeed = Math.max(animationSpeed - 0.005, 0.005);
+        });
+        
+        document.getElementById('changePattern').addEventListener('click', function() {
+            const palette = getCurrentPalette();
+            currentPalette = (currentPalette + 1) % palette.length;
+            initParticles();
+            initRings();
+            initSpirals();
+            initWaves();
+        });
+        
+        document.getElementById('toggleRotation').addEventListener('click', function() {
+            rotationEnabled = !rotationEnabled;
+            this.textContent = `Rotation: ${rotationEnabled ? 'On' : 'Off'}`;
+        });
+        
+        document.getElementById('calmColors').addEventListener('click', function() {
+            colorMode = colorMode === 'calm' ? 'vibrant' : 'calm';
+            this.textContent = colorMode === 'calm' ? 'Calm Colors' : 'Vibrant Colors';
+            
+            // Update active state
+            if (colorMode === 'calm') {
+                this.classList.add('active');
+            } else {
+                this.classList.remove('active');
+            }
+            
+            // Reset to first palette of the new mode
+            currentPalette = 0;
+            initParticles();
+            initRings();
+            initSpirals();
+            initWaves();
+        });
+        
+        // Initialize and start animation
+        initParticles();
+        initRings();
+        initSpirals();
+        initWaves();
+        animate();
+    </script>
+</body>
+</html>
